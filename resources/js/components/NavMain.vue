@@ -14,7 +14,7 @@ const isAdmin = roles.some((role) => role === 'admin');
 
 <template>
     <SidebarGroup class="px-2 py-0">
-        <SidebarGroupLabel>Platforma</SidebarGroupLabel>
+        <SidebarGroupLabel>Plataforma</SidebarGroupLabel>
         <SidebarMenu>
             <SidebarMenuItem v-for="item in items" :key="item.title">
                 <template v-if="!item.requiredAdmin || (item.requiredAdmin && isAdmin)">

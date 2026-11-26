@@ -11,9 +11,14 @@
                         :gameId="juego.id"
                         :gameName="juego.nombre"
                         :gamePrice="juego.costo_inscripcion"
+                        :gamePriceUnit="juego.nombre === '40 (cartas físicas)' || juego.img_id === '/imgGames/juego-de-40.webp' ? 'por pareja' : ''"
                         :imageUrl="gameImageUrl(juego.img_id)"
                         :imageId="`${juego.img_id}`"
                         :estaInscrito="juego.estaInscrito"
+                        :maxParticipantes="juego.max_participantes"
+                        :participantesInscritos="juego.participantes_inscritos"
+                        :unidadCupo="juego.unidad_cupo"
+                        :registrationOpen="registrationOpen"
                         @selectionChange="handleSelectionChange"
                         @showAlert="showAlert"
                     />
@@ -41,9 +46,14 @@
                         :gameId="juego.id"
                         :gameName="juego.nombre"
                         :gamePrice="juego.costo_inscripcion"
+                        :gamePriceUnit="juego.nombre === '40 (cartas físicas)' || juego.img_id === '/imgGames/juego-de-40.webp' ? 'por pareja' : ''"
                         :imageUrl="gameImageUrl(juego.img_id)"
                         :imageId="`${juego.img_id}`"
                         :estaInscrito="juego.estaInscrito"
+                        :maxParticipantes="juego.max_participantes"
+                        :participantesInscritos="juego.participantes_inscritos"
+                        :unidadCupo="juego.unidad_cupo"
+                        :registrationOpen="registrationOpen"
                         @selectionChange="handleSelectionChange"
                         @showAlert="showAlert"
                     />
@@ -82,6 +92,9 @@ defineProps<{
         estaInscrito: boolean;
         reglamentos_pdf: string;
         active: boolean;
+        max_participantes: number | null;
+        participantes_inscritos: number;
+        unidad_cupo: string;
     }[];
     juegosGrupo: {
         id: number;
@@ -91,7 +104,11 @@ defineProps<{
         estaInscrito: boolean;
         reglamentos_pdf: string;
         active: boolean;
+        max_participantes: number | null;
+        participantes_inscritos: number;
+        unidad_cupo: string;
     }[];
+    registrationOpen: boolean;
 }>();
 
 const juegosInscritos = ref(JSON.parse(localStorage.getItem('juegosInscritos') || '[]'));

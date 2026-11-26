@@ -171,9 +171,11 @@ const openModal = (juegoId: number) => {
         miembros.value = JSON.parse(equipo.miembros);
     } else {
         // Si no se encuentra el equipo, limpiar el formulario y los miembros
+        formEquipo.id_equipo = '';
         formEquipo.id_juego = juegoId.toString();
         formEquipo.user_id = props.user_id !== null ? props.user_id.toString() : '';
         formEquipo.nombre_equipo = '';
+        formEquipo.miembro = '';
         miembros.value = [];
     }
 
@@ -215,7 +217,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                                     <InputError class="mt-2" :message="formEquipo.errors.nombre_equipo" />
                                 </div>
 
-                                <div class="mt-4">
+                                <div v-if="!formEquipo.id_equipo" class="mt-4">
                                     <InputLabel for="miembro" value="Miembro" class="text-white" />
                                     <TextInput
                                         id="miembro"
@@ -248,13 +250,24 @@ const breadcrumbs: BreadcrumbItem[] = [
                                             v-for="(miembro, index) in miembros"
                                             :key="index"
                                         >
-                                            <span>{{ miembro }}</span>
-                                            <button
-                                                class="ml-2 w-5 h-5 rounded-full bg-beige/10 hover:bg-beige/30 flex items-center justify-center transition-colors duration-300"
-                                                @click.prevent="removeMember(index)"
-                                            >
-                                                &times;
-                                            </button>
+                                            <TextInput
+                                                v-if="formEquipo.id_equipo"
+                                                :id="`miembro-${index}`"
+                                                type="text"
+                                                class="block w-full bg-gray-light/20 border-gray-light/30 text-white focus:border-wine focus:ring-wine"
+                                                v-model="miembros[index]"
+                                                required
+                                                maxlength="255"
+                                            />
+                                            <template v-else>
+                                                <span>{{ miembro }}</span>
+                                                <button
+                                                    class="ml-2 w-5 h-5 rounded-full bg-beige/10 hover:bg-beige/30 flex items-center justify-center transition-colors duration-300"
+                                                    @click.prevent="removeMember(index)"
+                                                >
+                                                    &times;
+                                                </button>
+                                            </template>
                                         </li>
                                     </ul>
                                 </div>

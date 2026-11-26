@@ -2,6 +2,8 @@
 
 Esta guía es para un hosting cPanel con PHP 8.2 o superior, MySQL, Composer y acceso a Terminal/SSH. Los nombres de menús, comandos y rutas pueden variar según el proveedor.
 
+Para instrucciones desde cero adaptadas a la estructura que aparece en tu captura (incluido `public_html/gamerespel`), sigue primero la [guía paso a paso para cPanel](./guia-paso-a-paso-cpanel.md).
+
 ## 1. Confirma los requisitos con el hosting
 
 Antes de subir el proyecto, confirma:
@@ -79,9 +81,11 @@ En el directorio raíz de la aplicación, crea un archivo llamado `.env` a parti
 
 - `APP_URL=https://tu-dominio-real`
 - Los nombres y credenciales reales de MySQL.
-- SMTP que indique tu hosting/proveedor. No asumas que `mail.tu-dominio.com` y el puerto 587 son los correctos; verifica su guía.
+- SMTP de Gmail o de una cuenta de correo del dominio. Para Gmail usa `smtp.gmail.com`, puerto `587`, `MAIL_SCHEME=smtp`, el correo autenticado como `MAIL_USERNAME` y, como `MAIL_PASSWORD`, una contraseña de aplicación nueva (sin espacios). `MAIL_FROM_ADDRESS` debe ser ese mismo Gmail o un alias verificado. Para una cuenta creada en cPanel, copia el host, puerto y seguridad que aparecen en **Email Accounts → Connect Devices**.
 
 El archivo `.env` debe permanecer en la raíz privada de la aplicación y fuera de `public_html`. No lo envíes por correo ni lo subas a Git.
+
+Las credenciales que compartiste anteriormente quedaron expuestas: revoca la contraseña de aplicación de Google y genera otra. Si la contraseña de MySQL del archivo de plantilla era real, cámbiala también desde cPanel y actualiza el `.env` privado.
 
 En cPanel selecciona PHP 8.2+ para el dominio desde **MultiPHP Manager**. En Terminal comprueba que la CLI usa una versión compatible:
 
@@ -105,9 +109,11 @@ Puedes generar el hash en Terminal con PHP; escribe la contraseña cuando el com
 php -r 'echo password_hash(trim(fgets(STDIN)), PASSWORD_BCRYPT, ["cost" => 12]), PHP_EOL;'
 ```
 
-En **cPanel → phpMyAdmin**, selecciona la base de datos vacía que creaste y usa **Import** para subir el archivo SQL ya editado. El archivo crea todas las tablas, carga los juegos fijos, roles/permisos y el administrador, y registra las migraciones incluidas como aplicadas. No contiene sentencias `DROP TABLE`, `DELETE FROM` ni `TRUNCATE`; impórtalo una sola vez en una base vacía. Conserva las reglas `ON DELETE CASCADE` que ya definen algunas claves foráneas de las migraciones; no son instrucciones que se ejecuten durante la importación.
+En **cPanel → phpMyAdmin**, selecciona la base de datos y usa **Import** para subir el SQL ya editado. Para una instalación nueva, usa una base vacía. El SQL emplea `CREATE TABLE IF NOT EXISTS` y evita repetir juegos, permisos, vínculos y migraciones al volver a ejecutarse sobre el esquema de GamerFest. No contiene sentencias `DROP TABLE`, `DELETE FROM` ni `TRUNCATE`; no elimina datos. Si una tabla existente tiene un esquema de otra versión, `IF NOT EXISTS` no la convierte ni agrega sus columnas: haz respaldo y usa las migraciones de Laravel. Conserva las reglas `ON DELETE CASCADE` definidas por las migraciones; no se ejecutan como borrado durante la importación.
 
-Después de importar, comprueba que existen 12 juegos, los roles `admin` y `jugador`, los permisos y el usuario administrador. El administrador queda con correo verificado, pero sin teléfono; al iniciar sesión debe completar el teléfono solicitado por la aplicación.
+Después de importar, comprueba que existen 12 juegos, los roles `admin` y `jugador`, los permisos y el usuario administrador. El administrador queda con correo verificado, pero sin teléfono; al iniciar sesión debe completar el teléfono solicitado por la aplicación. Mantén el mismo correo de administrador si vuelves a ejecutar el SQL.
+
+Los límites se guardan en `juegos.max_participantes`: Valorant 8 equipos, Left 4 Dead 2 16 equipos, COD Mobile 12 equipos; Dragon Ball Sparking Zero, Free Fire, FIFA 26 y Mortal Kombat XL 32 personas; Smash Bros Ultimate 16, Clash Royale 64, Fortnite 100; King of Fighters y 40 no tienen límite. Los registros pendientes de pago ocupan cupo; las inscripciones con `estado = 'cancelado'` lo liberan.
 
 ## 7. Instala dependencias y prepara Laravel
 
@@ -122,6 +128,8 @@ php artisan migrate:status
 ```
 
 `migrate:status` debe mostrar las migraciones incluidas en el SQL como aplicadas. No ejecutes `php artisan db:seed`: los datos iniciales se cargan desde el SQL y el seeder sincroniza el catálogo de juegos.
+
+Las migraciones `2026_11_17_000001_add_unique_game_registration_indexes`, `2026_11_17_000002_set_40_game_as_group` y `2026_11_17_000003_reserve_unique_receipt_numbers` deben aparecer aplicadas tras `php artisan migrate --force`. Si una migración detecta datos incompatibles, se detendrá sin borrar nada; revisa los registros antes de reintentar. No marques manualmente una migración como aplicada ni importes de nuevo el SQL para evitarla.
 
 Genera `APP_KEY` solo en la instalación inicial. Nunca ejecutes `key:generate` en una instalación existente: cambiar la clave puede invalidar sesiones y datos cifrados.
 
@@ -199,6 +207,47 @@ php artisan queue:restart
 ```
 
 Compila `public/build` en tu computadora con `npm ci` y `npm run build` en cada versión que cambie el frontend, y sube el build junto con los archivos de la aplicación.
+
+### Archivos requeridos para las reglas de inscripciones
+
+Para publicar las validaciones de teléfono, comprobante, cancelaciones, cupos, precios y fecha de cierre de esta versión, sube estos archivos de la aplicación conservando sus rutas:
+
+```text
+app/Http/Controllers/Auth/PhoneUpdateController.php
+app/Http/Controllers/Auth/RegisteredUserController.php
+app/Http/Controllers/CarritoController.php
+app/Http/Controllers/DashboardController.php
+app/Http/Controllers/InscripcionIndividualController.php
+app/Http/Controllers/JuegoController.php
+app/Http/Controllers/PagosController.php
+app/Http/Controllers/WelcomeController.php
+app/Http/Requests/Settings/ProfileUpdateRequest.php
+app/Models/Juego.php
+app/Support/RegistrationWindow.php
+database/migrations/2026_11_17_000003_reserve_unique_receipt_numbers.php
+```
+
+Las fuentes de interfaz modificadas en esta versión son:
+
+```text
+resources/js/components/CardCheckbox.vue
+resources/js/components/welcome/games/IndividualGames.vue
+resources/js/pages/auth/PromptPhone.vue
+resources/js/pages/auth/Register.vue
+resources/js/pages/Carrito.vue
+resources/js/pages/DashboardPage/Inscripciones/Incripciones.vue
+resources/js/pages/settings/Profile.vue
+resources/js/pages/Welcome.vue
+```
+
+Si las dos migraciones anteriores todavía no están instaladas en el hosting, sube también:
+
+```text
+database/migrations/2026_11_17_000001_add_unique_game_registration_indexes.php
+database/migrations/2026_11_17_000002_set_40_game_as_group.php
+```
+
+Para cambios visuales, genera y sube **todo el contenido** de `public/build/` a la carpeta `build/` que sirve el dominio. Si el document root es una copia separada, actualiza tanto `gamerfest-app/public/build/` como `gamerfestespel.com/build/`. No subas `node_modules/`. En el hosting ejecuta `php artisan migrate --force` y limpia/carga las cachés según la sección 8. No importes `database/gamerfest_cpanel.sql` en una base de producción existente; ese archivo es para instalación inicial.
 
 ## Documentación oficial de cPanel
 

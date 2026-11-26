@@ -16,7 +16,7 @@ import UiLoader from '@/components/ui/UiLoader.vue';
 import TableHead from '@/components/ui/table/TableHead.vue';
 import Button from '@/components/ui/button/Button.vue';
 import Modal from '@/components/Modal.vue';
-import { EyeIcon } from 'lucide-vue-next';
+import { EyeIcon, Users } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
 import { Toaster } from '@/components/ui/sonner';
 import { useForm } from '@inertiajs/vue3';
@@ -48,10 +48,41 @@ interface InscripcionRow {
     juego: string;
     modalidad: string;
     equipo: string;
+    integrantes: string[];
     fecha: string;
     estado_pago: string;
     comprobante_pago?: string;
     _original?: any;
+}
+
+function getTeamMembers(value: unknown): string[] {
+    if (Array.isArray(value)) {
+        return value.filter((member): member is string => typeof member === 'string');
+    }
+
+    if (typeof value !== 'string') return [];
+
+    try {
+        const parsed: unknown = JSON.parse(value);
+        return Array.isArray(parsed) ? parsed.filter((member): member is string => typeof member === 'string') : [];
+    } catch {
+        return [];
+    }
+}
+
+function formatGuayaquilDate(value: string): string {
+    const hasTimezone = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value);
+    const normalized = hasTimezone ? value : `${value.replace(' ', 'T')}Z`;
+
+    return new Intl.DateTimeFormat('es-EC', {
+        timeZone: 'America/Guayaquil',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+    }).format(new Date(normalized));
 }
 
 const inscripciones = computed((): InscripcionRow[] => {
@@ -62,7 +93,8 @@ const inscripciones = computed((): InscripcionRow[] => {
             juego: item.juego?.nombre || item.juego_nombre || 'Sin juego',
             modalidad: 'Individual',
             equipo: '-',
-            fecha: item.created_at ? item.created_at.substring(0, 16).replace('T', ' ') : item.fecha || '-',
+            integrantes: [],
+            fecha: item.created_at ? formatGuayaquilDate(item.created_at) : item.fecha || '-',
             estado_pago: item.estado_pago || item.estado || 'pendiente',
             comprobante_pago: item.comprobante_pago || '',
             _original: item,
@@ -74,7 +106,8 @@ const inscripciones = computed((): InscripcionRow[] => {
             juego: item.juego?.nombre || item.juego_nombre || 'Sin juego',
             modalidad: 'Grupal',
             equipo: item.equipo?.nombre_equipo || item.equipo_nombre || 'Sin equipo',
-            fecha: item.created_at ? item.created_at.substring(0, 16).replace('T', ' ') : item.fecha || '-',
+            integrantes: getTeamMembers(item.equipo?.miembros || item.miembros),
+            fecha: item.created_at ? formatGuayaquilDate(item.created_at) : item.fecha || '-',
             estado_pago: item.estado_pago || item.estado || 'pendiente',
             comprobante_pago: item.comprobante_pago || '',
             _original: item,
@@ -83,6 +116,9 @@ const inscripciones = computed((): InscripcionRow[] => {
 });
 
 const showModal = ref(false);
+const showMembersModal = ref(false);
+const selectedTeamName = ref('');
+const selectedTeamMembers = ref<string[]>([]);
 const comprobanteSeleccionado = ref('');
 const comprobanteImgLoading = ref(false);
 const loadingPago = ref<string | number | null>(null);
@@ -100,6 +136,14 @@ async function verComprobante(item: InscripcionRow) {
     comprobanteSeleccionado.value = `/admin/comprobantes/${modalidad}/${item.id}`;
     comprobanteImgLoading.value = true;
     showModal.value = true;
+}
+function verIntegrantes(item: InscripcionRow) {
+    selectedTeamName.value = item.equipo;
+    selectedTeamMembers.value = item.integrantes;
+    showMembersModal.value = true;
+}
+function closeMembersModal() {
+    showMembersModal.value = false;
 }
 function onComprobanteImgLoad() {
     comprobanteImgLoading.value = false;
@@ -179,6 +223,7 @@ function updatePaymentStatus(item: InscripcionRow, newEstado: string) {
                             <TableHead>Juego</TableHead>
                             <TableHead>Modalidad</TableHead>
                             <TableHead>Equipo</TableHead>
+                            <TableHead v-if="tipo === 'grupo'">Integrantes</TableHead>
                             <TableHead>Fecha</TableHead>
                             <TableHead>Comprobante de Pago</TableHead>
                             <TableHead>Estado</TableHead>
@@ -191,6 +236,18 @@ function updatePaymentStatus(item: InscripcionRow, newEstado: string) {
                             <TableCell class="px-4 py-2">{{ item.juego }}</TableCell>
                             <TableCell class="px-4 py-2">{{ item.modalidad }}</TableCell>
                             <TableCell class="px-4 py-2">{{ item.equipo }}</TableCell>
+                            <TableCell v-if="tipo === 'grupo'" class="px-4 py-2">
+                                <Button
+                                    v-if="item.integrantes.length"
+                                    size="sm"
+                                    class="gap-2"
+                                    @click="verIntegrantes(item)"
+                                >
+                                    <Users class="w-4 h-4" />
+                                    Ver integrantes
+                                </Button>
+                                <span v-else class="text-gray-500">Sin integrantes</span>
+                            </TableCell>
                             <TableCell class="px-4 py-2">{{ item.fecha }}</TableCell>
                             <TableCell class="px-4 py-2">
                                 <Button
@@ -241,6 +298,17 @@ function updatePaymentStatus(item: InscripcionRow, newEstado: string) {
                     @load="onComprobanteImgLoad"
                     @error="onComprobanteImgError"
                 />
+            </div>
+        </Modal>
+        <Modal :show="showMembersModal" @close="closeMembersModal">
+            <div class="p-6 dark:bg-black rounded-lg min-w-[300px]">
+                <h2 class="text-xl font-semibold text-wine dark:text-beige">Integrantes de {{ selectedTeamName }}</h2>
+                <ul class="mt-4 space-y-2">
+                    <li v-for="(member, index) in selectedTeamMembers" :key="index" class="rounded border border-gray-light/20 px-3 py-2">
+                        {{ member }}
+                    </li>
+                </ul>
+                <Button class="mt-6" @click="closeMembersModal">Cerrar</Button>
             </div>
         </Modal>
         <Toaster></Toaster>

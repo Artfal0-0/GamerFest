@@ -9,6 +9,7 @@ use App\Models\Juego;
 use App\Models\Sponsor;
 use App\Models\User;
 use App\Providers\RouteServiceProvider;
+use App\Support\RegistrationWindow;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,6 +29,8 @@ class DashboardController extends Controller
     public function index()
     {
         $individualesPorJuego = InscripcionIndividual::query()
+            ->where('estado', '!=', 'cancelado')
+            ->where('estado_pago', '!=', 'cancelado')
             ->select('id_juego')
             ->selectRaw('COUNT(*) as total')
             ->selectRaw('COALESCE(SUM(valor_comprobante), 0) as ingresos')
@@ -36,6 +39,8 @@ class DashboardController extends Controller
             ->keyBy('id_juego');
 
         $grupalesPorJuego = InscripcionGrupal::query()
+            ->where('estado', '!=', 'cancelado')
+            ->where('estado_pago', '!=', 'cancelado')
             ->select('id_juego')
             ->selectRaw('COUNT(*) as total')
             ->selectRaw('COALESCE(SUM(valor_comprobante), 0) as ingresos')
@@ -74,7 +79,7 @@ class DashboardController extends Controller
                     'nombre' => $inscripcion->user ? $inscripcion->user->name : '',
                     'telefono' => $inscripcion->user ? $inscripcion->user->phone : '',
                     'juego' => $inscripcion->juego ? $inscripcion->juego->nombre : '',
-                    'fecha' => $inscripcion->created_at ? $inscripcion->created_at->format('Y-m-d H:i') : '',
+                    'fecha' => $inscripcion->created_at ? $inscripcion->created_at->setTimezone(RegistrationWindow::TIMEZONE)->format('Y-m-d H:i') : '',
                     'estado_pago' => $inscripcion->estado_pago,
                 ];
             });
@@ -96,7 +101,7 @@ class DashboardController extends Controller
                     'telefono' => $inscripcion->equipo && $inscripcion->equipo->user ? $inscripcion->equipo->user->phone : '',
                     'juego' => $inscripcion->juego ? $inscripcion->juego->nombre : '',
                     'equipo' => $inscripcion->equipo ? $inscripcion->equipo->nombre_equipo : '',
-                    'fecha' => $inscripcion->created_at ? $inscripcion->created_at->format('Y-m-d H:i') : '',
+                    'fecha' => $inscripcion->created_at ? $inscripcion->created_at->setTimezone(RegistrationWindow::TIMEZONE)->format('Y-m-d H:i') : '',
                     'estado_pago' => $inscripcion->estado_pago,
                 ];
             });
@@ -184,8 +189,8 @@ class DashboardController extends Controller
             'id' => 'required|integer',
             'user_id' => 'required|integer',
             'id_juego' => 'required|integer',
-            'estado_pago' => 'required|string',
-            'modalidad' => 'required|string',
+            'estado_pago' => 'required|in:verificado,pendiente,cancelado',
+            'modalidad' => 'required|in:Individual,Grupal',
         ]);
 
         if ($request->modalidad === 'Individual') {
@@ -199,6 +204,7 @@ class DashboardController extends Controller
         }
 
         $inscripcion->estado_pago = $request->estado_pago;
+        $inscripcion->estado = $request->estado_pago === 'cancelado' ? 'cancelado' : 'inscrito';
         $inscripcion->save();
 
         // Redirigir de vuelta con un mensaje de éxito

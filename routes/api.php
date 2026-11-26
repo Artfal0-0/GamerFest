@@ -66,7 +66,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/inscripciones_individuales/{id}', [InscripcionIndividualController::class, 'show']);
     Route::post('/inscripciones_individuales', [InscripcionIndividualController::class, 'store']);
     Route::delete('/inscripciones_individuales/{id}', [InscripcionIndividualController::class, 'destroy']);
-    Route::put('/inscripciones_individuales/{id}', [InscripcionIndividualController::class, 'update']);
+    Route::put('/inscripciones_individuales/{inscripcionIndividual}', [InscripcionIndividualController::class, 'update']);
 
 });
 

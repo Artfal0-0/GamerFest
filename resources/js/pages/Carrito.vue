@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { reactive, onMounted, ref, watchEffect } from 'vue';
+import { computed, reactive, onMounted, ref, watchEffect } from 'vue';
 import Swal from 'sweetalert2';
 import InputError from '@/../../resources/js/components/InputError.vue';
 import TextInput from '@/../../resources/js/components/TextInput.vue';
@@ -53,10 +53,12 @@ interface PageProps {
     auth: {
         user: AuthUser;
     };
+    registrationOpen: boolean;
     [key: string]: any; // Add index signature to satisfy the constraint
 }
 
 const props = usePage<PageProps>().props as PageProps;
+const registrationOpen = props.registrationOpen;
 
 const equipos = ref<Equipo[]>([]);
 const juegosInscritos = ref<Juego[]>(JSON.parse(localStorage.getItem('juegosInscritos') ?? '[]'));
@@ -98,15 +100,28 @@ const uploadedFileName = ref<string | null>(null);
 const isFileUploaded = ref(false);
 
 const numeroMaxJugadores = 5;
+const isFortyGame = (game: Pick<Juego, 'nombre' | 'img_id'>) =>
+    game.nombre === '40 (cartas físicas)' || game.img_id === '/imgGames/juego-de-40.webp';
+const cartGamePrice = (game: Juego) => Number(game.costo_inscripcion);
+const requiredMemberCount = computed(() => {
+    const game = state.juegos.find((juego) => juego.id === Number(formEquipo.id_juego));
+
+    if (game && isFortyGame(game)) return 2;
+    if (game?.nombre === 'Left 4 Dead 2') return 4;
+    if (game?.nombre === 'COD Mobile' || game?.nombre === 'Valorant') return 5;
+
+    return null;
+});
+const maxTeamMemberCount = computed(() => requiredMemberCount.value ?? numeroMaxJugadores);
 
 const addMember = () => {
-    if (formEquipo.miembro && miembros.value.length < numeroMaxJugadores) {
+    if (formEquipo.miembro && miembros.value.length < maxTeamMemberCount.value) {
         miembros.value.push(formEquipo.miembro);
         formEquipo.miembro = '';
-    } else if (miembros.value.length >= numeroMaxJugadores) {
+    } else if (miembros.value.length >= maxTeamMemberCount.value) {
         Swal.fire({
             title: 'Máximo de miembros alcanzado',
-            text: `El equipo ya tiene el máximo de ${numeroMaxJugadores} miembros.`,
+            text: `El equipo ya tiene el máximo de ${maxTeamMemberCount.value} miembros.`,
             icon: 'warning',
             background: '#1a1a1a',
             color: '#f5f5f5',
@@ -126,6 +141,28 @@ const removeMember = (index: number) => miembros.value.splice(index, 1);
 const closeModal = () => (showModal.value = false);
 
 const createTeam = async () => {
+    if (requiredMemberCount.value !== null && miembros.value.length !== requiredMemberCount.value) {
+        Swal.fire({
+            title: 'Faltan integrantes',
+            text: `Este juego requiere exactamente ${requiredMemberCount.value} integrantes por equipo.`,
+            icon: 'warning',
+            background: '#1a1a1a',
+            color: '#f5f5f5',
+        });
+        return;
+    }
+
+    if (!formEquipo.nombre_equipo.trim() || miembros.value.length === 0 || miembros.value.some((miembro) => !miembro.trim())) {
+        Swal.fire({
+            title: 'Completa los datos del equipo',
+            text: 'Escribe el nombre del equipo y el nombre de cada integrante.',
+            icon: 'warning',
+            background: '#1a1a1a',
+            color: '#f5f5f5',
+        });
+        return;
+    }
+
     const formData = new FormData();
     formData.append('nombre_equipo', formEquipo.nombre_equipo);
     formData.append('user_id', props.auth.user.id.toString());
@@ -154,9 +191,12 @@ const createTeam = async () => {
         recuperarEquipos();
     } catch (error) {
         console.error('Error al crear el equipo:', error);
+        const message = axios.isAxiosError(error)
+            ? error.response?.data?.errors?.miembros?.[0] || error.response?.data?.message || 'Hubo un error al crear el equipo'
+            : 'Hubo un error al crear el equipo';
         Swal.fire({
             title: 'Error',
-            text: 'Hubo un error al crear el equipo',
+            text: message,
             icon: 'error',
             background: '#1a1a1a',
             color: '#f5f5f5',
@@ -202,7 +242,10 @@ const updateTeam = async () => {
         recuperarEquipos();
     } catch (error) {
         console.error('Error al actualizar el equipo:', error);
-        Swal.fire('Error', 'Hubo un error al actualizar el equipo', 'error');
+        const message = axios.isAxiosError(error)
+            ? error.response?.data?.errors?.miembros?.[0] || error.response?.data?.message || 'Hubo un error al actualizar el equipo'
+            : 'Hubo un error al actualizar el equipo';
+        Swal.fire('Error', message, 'error');
     }
 };
 
@@ -305,6 +348,15 @@ const removeJuego = (index: number) => {
 const submitForm = async () => {
     if (form.loading || form.processing) return;
 
+    if (!registrationOpen) {
+        Swal.fire({
+            title: 'Inscripciones cerradas',
+            text: 'Las inscripciones cerraron el 8 de diciembre de 2026 a las 20:00 (hora de Ecuador).',
+            icon: 'warning',
+        });
+        return;
+    }
+
     form.loading = true;
 
     const juegos = form.juegos;
@@ -313,7 +365,7 @@ const submitForm = async () => {
     let comprobante_pago: File | null = null;
 
     if (valor_comprobante === '0.00') {
-        nro_comprobante = 'no aplica';
+        nro_comprobante = null;
     } else {
         nro_comprobante = form.nro_comprobante;
         const fileInput = document.getElementById('comprobante_pago') as HTMLInputElement | null;
@@ -427,7 +479,10 @@ const submitForm = async () => {
         });
     } catch (error) {
         const msg = axios.isAxiosError(error)
-            ? error.response?.data?.message || 'Error inesperado al crear la inscripción'
+            ? error.response?.data?.errors?.nro_comprobante?.[0]
+                || error.response?.data?.errors?.juegos?.[0]
+                || error.response?.data?.message
+                || 'Error inesperado al crear la inscripción'
             : error instanceof Error
               ? error.message
               : 'Error inesperado al crear la inscripción';
@@ -472,6 +527,9 @@ onMounted(() => {
                 <div class="ac-header">
                     <h2 class="ac-title">Carrito de Compras</h2>
                 </div>
+                <p v-if="!registrationOpen" class="mb-4 rounded border border-wine p-3 text-center text-wine dark:text-beige">
+                    Las inscripciones cerraron el 8 de diciembre de 2026 a las 20:00 (hora de Ecuador).
+                </p>
                 <div v-if="state.juegos.length > 0">
                     <ul v-for="(juego, index) in state.juegos" :key="juego.id" role="list" class="divide-y divide-ac-gray">
                         <li class="pt-3 pb-0 sm:pt-2 transition-all duration-300 ease-in-out hover:bg-ac-gray/20">
@@ -506,7 +564,10 @@ onMounted(() => {
                                     </div>
 
                                     <div class="inline-flex items-center text-sm font-bold text-ac-beige">
-                                        <span class="ac-price dark:text-white">$ {{ juego.costo_inscripcion }}</span>
+                                        <span class="ac-price dark:text-white">
+                                            $ {{ cartGamePrice(juego).toFixed(2) }}
+                                            <span v-if="isFortyGame(juego)" class="text-xs">/ pareja</span>
+                                        </span>
                                     </div>
                                     <div class="inline-flex items-center text-base font-semibold">
                                         <Button @click="removeJuego(index)" class="ac-delete-button group">
@@ -536,7 +597,11 @@ onMounted(() => {
                                     <InputError class="mt-2" :message="formEquipo.errors.nombre_equipo" />
                                 </div>
 
-                                <form class="mt-4" @submit.prevent="addMember">
+                                <p v-if="!formEquipo.id_equipo && requiredMemberCount !== null" class="mt-3 text-sm text-ac-beige">
+                                    Este juego requiere exactamente {{ requiredMemberCount }} integrantes por equipo.
+                                </p>
+
+                                <form v-if="!formEquipo.id_equipo" class="mt-4" @submit.prevent="addMember">
                                     <InputLabel for="miembro" value="Miembro" class="text-ac-beige" />
                                     <TextInput id="miembro" type="text" class="mt-1 block w-full ac-input" v-model="formEquipo.miembro" />
                                     <span class="text-sm text-ac-gray-light"
@@ -545,7 +610,7 @@ onMounted(() => {
                                     <InputError class="mt-2" :message="formEquipo.errors.miembro" />
                                     <Button
                                         type="submit"
-                                        :disabled="!formEquipo.miembro"
+                                        :disabled="!formEquipo.miembro || miembros.length >= maxTeamMemberCount"
                                         class="flex justify-center items-center space-x-1 mt-2 disabled:text-gray disabled:cursor-not-allowed px-2 py-1 rounded transition-colors duration-300 cursor-pointer"
                                     >
                                         <Plus></Plus>
@@ -557,8 +622,19 @@ onMounted(() => {
                                     <InputLabel value="Miembros del equipo" />
                                     <ul class="ac-member-list">
                                         <li class="ac-member-item" v-for="(miembro, index) in miembros" :key="index">
-                                            {{ miembro }}
-                                            <button class="ac-remove-member" @click.prevent="removeMember(index)">&times;</button>
+                                            <TextInput
+                                                v-if="formEquipo.id_equipo"
+                                                :id="`miembro-${index}`"
+                                                v-model="miembros[index]"
+                                                type="text"
+                                                class="w-full ac-input"
+                                                required
+                                                maxlength="255"
+                                            />
+                                            <template v-else>
+                                                {{ miembro }}
+                                                <button class="ac-remove-member" @click.prevent="removeMember(index)">&times;</button>
+                                            </template>
                                         </li>
                                     </ul>
                                 </div>
@@ -578,7 +654,13 @@ onMounted(() => {
                                         <Button
                                             class="ml-4 ac-primary-button cursor-pointer"
                                             :class="{ 'opacity-25': form.processing }"
-                                            :disabled="form.processing"
+                                            :disabled="
+                                                form.processing ||
+                                                !formEquipo.nombre_equipo.trim() ||
+                                                miembros.length === 0 ||
+                                                miembros.some((miembro) => !miembro.trim()) ||
+                                                (requiredMemberCount !== null && miembros.length !== requiredMemberCount)
+                                            "
                                             @click.prevent="createTeam"
                                         >
                                             <span>Crear equipo</span>
@@ -602,9 +684,15 @@ onMounted(() => {
                             placeholder="Número de comprobante"
                             class="ac-cart-input"
                             type="text"
+                            inputmode="numeric"
+                            pattern="[0-9]{8}"
+                            minlength="8"
+                            maxlength="8"
                             name="nro_comprobante"
                             id="nro_comprobante"
                             v-model="form.nro_comprobante"
+                            @input="form.nro_comprobante = form.nro_comprobante.replace(/[^0-9]/g, '').slice(0, 8)"
+                            :required="state.total > 0"
                         />
                         <span class="text-black dark:text-beige">
                             Archivo:
@@ -637,7 +725,7 @@ onMounted(() => {
                             type="submit"
                             class="md:ml-1 ac-submit-button cursor-pointer"
                             :class="{ 'opacity-25': form.processing || form.loading }"
-                            :disabled="form.processing || form.loading"
+                            :disabled="form.processing || form.loading || !registrationOpen"
                         >
                             <span v-if="!form.loading">{{ state.total === 0 ? 'Realizar Inscripción' : 'Procesar Pago' }}</span>
                             <span v-else>Cargando...</span>

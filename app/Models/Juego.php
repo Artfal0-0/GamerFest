@@ -21,6 +21,17 @@ class Juego extends Model
         'max_participantes',
     ];
 
+    public function esJuegoDe40(): bool
+    {
+        return $this->nombre === '40 (cartas físicas)'
+            || $this->img_id === '/imgGames/juego-de-40.webp';
+    }
+
+    public function costoInscripcionPorRegistro(): float
+    {
+        return (float) $this->costo_inscripcion;
+    }
+
     // En Juego.php
     public function inscripcionesIndividuales()
     {

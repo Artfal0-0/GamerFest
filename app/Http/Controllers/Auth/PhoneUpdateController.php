@@ -15,7 +15,7 @@ class PhoneUpdateController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $request->validate([
-            'phone' => 'required|string|max:13|unique:users,phone,' . Auth::id(),
+            'phone' => ['required', 'string', 'regex:/\A[0-9]{10}\z/', 'unique:users,phone,' . Auth::id()],
         ]);
 
         $user = $request->user();

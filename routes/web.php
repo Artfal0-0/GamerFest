@@ -26,9 +26,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::get('/equipos', [EquipoController::class, 'index']);
 Route::get('/equipos/{id}', [EquipoController::class, 'show']);
 Route::get('/equipos/{id}/miembros', [EquipoController::class, 'getMiembros']);
-// Route::post('/equipos', [EquipoController::class, 'store']);
+Route::post('/equipos', [EquipoController::class, 'store'])->middleware('auth');
 Route::delete('/equipos/{id}', [EquipoController::class, 'destroy']);
-Route::put('/equipos/{id}', [EquipoController::class, 'update']);
+Route::put('/equipos/{id}', [EquipoController::class, 'update'])->middleware('auth');
 
 Route::post('/get_inscripciones_by_game', [InscripcionIndividualController::class, 'get_inscripciones_by_game']);
 Route::post('/report_participantes_by_game', [ReportesController::class, 'report_participantes_by_game']);

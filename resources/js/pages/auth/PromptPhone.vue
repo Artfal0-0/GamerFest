@@ -23,7 +23,19 @@ const submit = () => {
         <form @submit.prevent="submit" class="space-y-6 w-full mx-auto flex flex-col">
             <div>
                 <Label for="phone" class="block mb-2 text-sm font-medium">Número de teléfono</Label>
-                <Input id="phone" v-model="form.phone" type="text" name="phone" maxlength="13" class="input input-bordered w-full" required />
+                <Input
+                    id="phone"
+                    v-model="form.phone"
+                    type="tel"
+                    name="phone"
+                    inputmode="numeric"
+                    pattern="[0-9]{10}"
+                    maxlength="10"
+                    minlength="10"
+                    @input="form.phone = form.phone.replace(/[^0-9]/g, '').slice(0, 10)"
+                    class="input input-bordered w-full"
+                    required
+                />
                 <div v-if="form.errors.phone" class="text-red-600 text-sm mt-1">{{ form.errors.phone }}</div>
             </div>
             <Button :disabled="form.processing" variant="secondary" class="mx-auto cursor-pointer"

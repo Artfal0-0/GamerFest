@@ -67,6 +67,32 @@ test('welcome page shows whether the current user is already registered in each 
     expect($gameQueries)->toBe(1);
 });
 
+test('cancelled payment registrations do not consume public capacity or block the user', function () {
+    $user = User::factory()->create();
+    $game = Juego::create([
+        'nombre' => 'Cancelled test',
+        'genero' => 'Test',
+        'costo_inscripcion' => 3,
+        'fecha_limite_inscripcion' => '2026-12-31',
+        'modalidad' => 'individual',
+        'max_participantes' => 1,
+    ]);
+
+    $cancelledRegistration = InscripcionIndividual::create([
+        'user_id' => $user->id,
+        'id_juego' => $game->id,
+        'estado' => 'inscrito',
+    ]);
+    $cancelledRegistration->estado_pago = 'cancelado';
+    $cancelledRegistration->save();
+
+    $this->actingAs($user)
+        ->get('/')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('juegosIndividual.0.estaInscrito', false)
+            ->where('juegosIndividual.0.participantes_inscritos', 0));
+});
+
 test('welcome page loads active sponsors from the database, including sponsors without logos', function () {
     Sponsor::create([
         'nombre' => 'Sponsor with logo',

@@ -19,8 +19,15 @@ defineProps({
             estaInscrito: boolean;
             reglamentos_pdf: string;
             active: boolean;
+            max_participantes: number | null;
+            participantes_inscritos: number;
+            unidad_cupo: string;
         }[],
         default: () => [],
+    },
+    registrationOpen: {
+        type: Boolean,
+        default: true,
     },
     juegosGrupo: {
         type: Array as () => {
@@ -31,6 +38,9 @@ defineProps({
             estaInscrito: boolean;
             reglamentos_pdf: string;
             active: boolean;
+            max_participantes: number | null;
+            participantes_inscritos: number;
+            unidad_cupo: string;
         }[],
         default: () => [],
     },
@@ -75,7 +85,12 @@ onMounted(updateSelectedCount);
         <p class="mx-4 mb-2 text-center text-sm text-black/70 dark:text-beige/70">
             Selecciona los juegos y abre el carrito para inscribirte. Al continuar, iniciarás sesión o crearás una cuenta.
         </p>
-        <JuegosIndividuales :juegos="juegosIndividual" :juegosGrupo="juegosGrupo" @update-selected-count="updateSelectedCount" />
+        <JuegosIndividuales
+            :juegos="juegosIndividual"
+            :juegosGrupo="juegosGrupo"
+            :registrationOpen="registrationOpen"
+            @update-selected-count="updateSelectedCount"
+        />
         <Sponsors :sponsors="sponsors" />
         <Footer />
     </div>

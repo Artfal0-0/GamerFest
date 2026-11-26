@@ -60,7 +60,20 @@ const submit = () => {
 
                 <div class="grid gap-2">
                     <Label for="phone">Teléfono</Label>
-                    <Input id="phone" type="text" :tabindex="2" autocomplete="tel" v-model="form.phone" placeholder="Ej: 0959798049" />
+                    <Input
+                        id="phone"
+                        type="tel"
+                        inputmode="numeric"
+                        pattern="[0-9]{10}"
+                        maxlength="10"
+                        minlength="10"
+                        required
+                        :tabindex="2"
+                        autocomplete="tel"
+                        v-model="form.phone"
+                        @input="form.phone = form.phone.replace(/[^0-9]/g, '').slice(0, 10)"
+                        placeholder="Ej: 0959798049"
+                    />
                     <InputError :message="form.errors.phone" />
                 </div>
 

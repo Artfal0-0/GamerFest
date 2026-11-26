@@ -29,6 +29,7 @@ class PagosController extends Controller
     
             // Actualiza el estado de pago
             $inscripcion->estado_pago = $request->estado_pago;
+            $inscripcion->estado = $request->estado_pago === 'cancelado' ? 'cancelado' : 'inscrito';
     
             // Guarda los cambios en la base de datos
             $inscripcion->save();

@@ -5,8 +5,11 @@
             'bg-gradient-to-b from-[#0c0c0a] to-[#151512] border border-[#3c3c36]',
             'transform hover:-translate-y-2 hover:shadow-[0_0_25px_rgba(226,217,202,0.4)]',
             'cursor-pointer h-56 w-40 md:h-72 md:w-56',
+            { 'cursor-not-allowed opacity-70': (cupoLleno || !registrationOpen) && !estaInscrito },
             { 'border-[#72211d] shadow-[0_0_20px_rgba(114,33,29,0.6)]': selected && !estaInscrito },
         ]"
+        :aria-disabled="(cupoLleno || !registrationOpen) && !estaInscrito"
+        :title="!registrationOpen ? 'Inscripciones cerradas' : cupoLleno && !estaInscrito ? 'Cupo completo' : gameName"
         @click="toggleSelection"
     >
         <!-- Efecto de fondo con símbolo de Assassin's Creed animado -->
@@ -70,6 +73,16 @@
                         INSCRITO
                     </div>
                 </div>
+                <div v-if="!estaInscrito && cupoLleno" class="absolute inset-0 flex items-center justify-center">
+                    <div class="transform rotate-[-30deg] bg-[#72211d] text-[#e2d9ca] px-4 py-2 font-bold text-xl tracking-wider shadow-lg border border-[#e2d9ca]">
+                        CUPO LLENO
+                    </div>
+                    <div v-if="!estaInscrito && !registrationOpen" class="absolute inset-0 flex items-center justify-center">
+                        <div class="transform rotate-[-30deg] bg-[#72211d] text-[#e2d9ca] px-4 py-2 font-bold text-sm tracking-wider shadow-lg border border-[#e2d9ca]">
+                            INSCRIPCIONES CERRADAS
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- Detalles del juego con estilo de pergamino antiguo -->
@@ -87,8 +100,15 @@
                         ]"
                     >
                         {{ Number(gamePrice) > 0 ? '$' + gamePrice : 'Gratis' }}
+                        <span v-if="gamePriceUnit" class="ml-1 text-[10px] normal-case">{{ gamePriceUnit }}</span>
                     </p>
                 </div>
+                <p class="mt-1 text-xs text-[#b8b2a7]">
+                    <template v-if="maxParticipantes !== null">
+                        {{ participantesInscritos }} / {{ maxParticipantes }} {{ unidadCupo }}
+                    </template>
+                    <template v-else>Sin límite de cupos</template>
+                </p>
             </div>
         </div>
 
@@ -115,6 +135,8 @@
 </template>
 
 <script lang="ts">
+import type { PropType } from 'vue';
+
 export default {
     name: 'CardCheckbox',
     props: {
@@ -130,6 +152,14 @@ export default {
             type: [Number, String],
             required: true,
         },
+        gamePriceUnit: {
+            type: String,
+            default: '',
+        },
+        registrationOpen: {
+            type: Boolean,
+            default: true,
+        },
         imageUrl: {
             type: String,
             required: true,
@@ -142,6 +172,23 @@ export default {
             type: Boolean,
             required: true,
         },
+        maxParticipantes: {
+            type: Number as PropType<number | null>,
+            default: null,
+        },
+        participantesInscritos: {
+            type: Number,
+            default: 0,
+        },
+        unidadCupo: {
+            type: String,
+            default: 'personas',
+        },
+    },
+    computed: {
+        cupoLleno(): boolean {
+            return this.maxParticipantes !== null && this.participantesInscritos >= this.maxParticipantes;
+        },
     },
     data() {
         return {
@@ -150,7 +197,7 @@ export default {
     },
     methods: {
         toggleSelection() {
-            if (this.estaInscrito) {
+            if (this.estaInscrito || this.cupoLleno || !this.registrationOpen) {
                 return;
             }
 

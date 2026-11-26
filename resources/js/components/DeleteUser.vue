@@ -23,7 +23,8 @@ const passwordInput = ref<HTMLInputElement | null>(null);
 
 const form = useForm({
     password: '',
-});
+    account: '',
+}).transform(({ password }) => ({ password }));
 
 const deleteUser = (e: Event) => {
     e.preventDefault();

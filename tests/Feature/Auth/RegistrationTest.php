@@ -26,3 +26,20 @@ test('new users can register', function () {
     $this->assertAuthenticated();
     Queue::assertPushed(SendQueuedNotifications::class);
 });
+
+test('new user phone numbers must contain exactly ten digits', function (string $phone) {
+    $response = $this->from('/register')->post('/register', [
+        'name' => 'Test User',
+        'email' => 'invalid-phone@example.com',
+        'phone' => $phone,
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ]);
+
+    $response->assertSessionHasErrors('phone');
+    $this->assertDatabaseMissing('users', ['email' => 'invalid-phone@example.com']);
+})->with([
+    'letters' => '09ABC12345',
+    'too short' => '091234567',
+    'too long' => '09123456789',
+]);

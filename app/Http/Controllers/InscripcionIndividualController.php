@@ -7,10 +7,12 @@ use App\Models\InscripcionIndividual;
 use App\Models\InscripcionGrupal;
 use App\Models\Equipo;
 use App\Models\Juego;
+use App\Support\RegistrationWindow;
 use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Database\QueryException;
 use Illuminate\Validation\ValidationException;
 use JsonException;
 
@@ -28,24 +30,57 @@ class InscripcionIndividualController extends Controller
 
     public function store(Request $request)
     {
-        try {
-            $data = $request->validate([
-                'user_id' => 'required|integer',
-                'id_juego' => 'required|integer',
-                'estado' => 'required|string',
-                'comprobante_pago' => 'required|string',
-                'nro_comprobante' => 'required|string',
+        $data = $request->validate([
+            'user_id' => ['required', 'integer', 'in:'.$request->user()->id],
+            'id_juego' => 'required|integer|exists:juegos,id',
+            'estado' => 'required|in:inscrito',
+            'comprobante_pago' => 'required|string',
+            'nro_comprobante' => ['required', 'digits:8'],
+        ]);
+
+        $inscripcion = DB::transaction(function () use ($data): InscripcionIndividual {
+            $juego = Juego::query()
+                ->whereKey($data['id_juego'])
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($juego->modalidad !== 'individual' || ! $juego->active) {
+                throw ValidationException::withMessages([
+                    'id_juego' => 'El juego seleccionado no acepta inscripciones individuales.',
+                ]);
+            }
+
+            if (! RegistrationWindow::isOpen()) {
+                throw ValidationException::withMessages([
+                    'id_juego' => 'Las inscripciones cerraron el 8 de diciembre de 2026 a las 20:00 (hora de Ecuador).',
+                ]);
+            }
+
+            $this->reserveReceiptNumber($data['nro_comprobante'], (int) $data['user_id'], collect([$juego]));
+
+            $inscripcion = InscripcionIndividual::firstOrNew([
+                'user_id' => $data['user_id'],
+                'id_juego' => $juego->id,
             ]);
 
-            $inscripcion = InscripcionIndividual::create($data);
+            if (! $inscripcion->exists || $inscripcion->estado === 'cancelado') {
+                $this->assertHasAvailableCapacity($juego, 'id_juego');
+                $inscripcion->estado = 'inscrito';
+                $inscripcion->estado_pago = 'pendiente';
+            }
 
-            return response()->json([
-                'data' => $inscripcion,
-                'message' => 'Inscripcion creada exitosamente'
-            ], 201);
-        } catch (\Exception $e) {
-            return response()->json(['message' => "Error al crear la inscripción individual: " . $e->getMessage()], 500);
-        }
+            $inscripcion->comprobante_pago = $data['comprobante_pago'];
+            $inscripcion->nro_comprobante = $data['nro_comprobante'];
+            $inscripcion->valor_comprobante = $juego->costo_inscripcion;
+            $inscripcion->save();
+
+            return $inscripcion;
+        });
+
+        return response()->json([
+            'data' => $inscripcion,
+            'message' => 'Inscripcion creada exitosamente',
+        ], 201);
     }
 
     public function show(InscripcionIndividual $inscripcionIndividual)
@@ -59,24 +94,76 @@ class InscripcionIndividualController extends Controller
 
     public function update(Request $request, InscripcionIndividual $inscripcionIndividual)
     {
-        try {
-            $data = $request->validate([
-                'user_id' => 'required|integer',
-                'id_juego' => 'required|integer',
-                'estado' => 'required|string',
-                'comprobante_pago' => 'required|string',
-                'nro_comprobante' => 'required|string',
-            ]);
+        abort_unless((int) $inscripcionIndividual->user_id === (int) $request->user()->id, 403);
 
-            $inscripcionIndividual->update($data);
+        $data = $request->validate([
+            'user_id' => ['required', 'integer', 'in:'.$request->user()->id],
+            'id_juego' => 'required|integer|exists:juegos,id',
+            'estado' => 'required|in:inscrito,asistido,cancelado',
+            'comprobante_pago' => 'required|string',
+            'nro_comprobante' => ['required', 'digits:8'],
+        ]);
 
-            return response()->json([
-                'data' => $inscripcionIndividual,
-                'message' => 'Inscripcion actualizada exitosamente'
-            ]);
-        } catch (\Exception $e) {
-            return response()->json(['message' => "Error al actualizar la inscripcion: " . $e->getMessage()], 500);
-        }
+        $inscripcion = DB::transaction(function () use ($data, $inscripcionIndividual): InscripcionIndividual {
+            $juego = Juego::query()
+                ->whereKey($data['id_juego'])
+                ->lockForUpdate()
+                ->firstOrFail();
+            $inscripcion = InscripcionIndividual::query()
+                ->whereKey($inscripcionIndividual->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($juego->modalidad !== 'individual' || (! $juego->active && $data['estado'] !== 'cancelado')) {
+                throw ValidationException::withMessages([
+                    'id_juego' => 'El juego seleccionado no acepta inscripciones individuales.',
+                ]);
+            }
+
+            if ($data['estado'] !== 'cancelado' && ! RegistrationWindow::isOpen()) {
+                throw ValidationException::withMessages([
+                    'id_juego' => 'Las inscripciones cerraron el 8 de diciembre de 2026 a las 20:00 (hora de Ecuador).',
+                ]);
+            }
+
+            $duplicate = InscripcionIndividual::query()
+                ->where('user_id', $data['user_id'])
+                ->where('id_juego', $juego->id)
+                ->whereKeyNot($inscripcion->id)
+                ->exists();
+
+            if ($duplicate) {
+                throw ValidationException::withMessages([
+                    'id_juego' => 'Ya existe una inscripción para este juego.',
+                ]);
+            }
+
+            $isTakingSpot = $data['estado'] !== 'cancelado'
+                && (
+                    (int) $inscripcion->id_juego !== (int) $juego->id
+                    || $inscripcion->estado === 'cancelado'
+                    || $inscripcion->estado_pago === 'cancelado'
+                );
+
+            if ($isTakingSpot) {
+                $this->assertHasAvailableCapacity($juego, 'id_juego');
+            }
+
+            if ($data['estado'] !== 'cancelado') {
+                $this->reserveReceiptNumber($data['nro_comprobante'], (int) $data['user_id'], collect([$juego]));
+            }
+
+            $inscripcion->fill($data);
+            $inscripcion->valor_comprobante = $juego->costo_inscripcion;
+            $inscripcion->save();
+
+            return $inscripcion;
+        });
+
+        return response()->json([
+            'data' => $inscripcion,
+            'message' => 'Inscripcion actualizada exitosamente',
+        ]);
     }
 
     public function destroy(InscripcionIndividual $inscripcionIndividual)
@@ -94,10 +181,16 @@ class InscripcionIndividualController extends Controller
 
     public function guardar_all_inscripciones(Request $request)
     {
+        if (! RegistrationWindow::isOpen()) {
+            throw ValidationException::withMessages([
+                'juegos' => 'Las inscripciones cerraron el 8 de diciembre de 2026 a las 20:00 (hora de Ecuador).',
+            ]);
+        }
+
         $data = $request->validate([
             'juegos' => 'required|string|max:10000',
             'comprobante_pago' => 'nullable|string|max:512',
-            'nro_comprobante' => 'nullable|string|max:100',
+            'nro_comprobante' => 'nullable|digits:8',
             'valor_comprobante' => 'required|numeric|min:0',
         ]);
 
@@ -138,7 +231,9 @@ class InscripcionIndividualController extends Controller
             ]);
         }
 
-        $total = (float) $juegosDisponibles->sum('costo_inscripcion');
+        $total = (float) $juegosDisponibles->sum(
+            static fn (Juego $juego): float => $juego->costoInscripcionPorRegistro(),
+        );
         $comprobante = $data['comprobante_pago'] ?? null;
         $userId = (int) $request->user()->id;
 
@@ -165,22 +260,59 @@ class InscripcionIndividualController extends Controller
 
         if ($total > 0 && empty($data['nro_comprobante'])) {
             throw ValidationException::withMessages([
-                'nro_comprobante' => 'Indica el número de comprobante.',
+                'nro_comprobante' => 'Ingresa un número de comprobante de exactamente 8 dígitos.',
             ]);
         }
 
-        DB::transaction(function () use ($juegosDisponibles, $userId, $comprobante, $data): void {
-            foreach ($juegosDisponibles as $juego) {
+        DB::transaction(function () use ($ids, $userId, $comprobante, $data, $total): void {
+            $juegosBloqueados = Juego::query()
+                ->whereIn('id', $ids)
+                ->where('active', true)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($juegosBloqueados->count() !== count($ids)) {
+                throw ValidationException::withMessages([
+                    'juegos' => 'Uno o más juegos seleccionados ya no están disponibles.',
+                ]);
+            }
+
+            if (! RegistrationWindow::isOpen()) {
+                throw ValidationException::withMessages([
+                    'juegos' => 'Las inscripciones cerraron el 8 de diciembre de 2026 a las 20:00 (hora de Ecuador).',
+                ]);
+            }
+
+            if ($total > 0) {
+                $this->reserveReceiptNumber($data['nro_comprobante'], $userId, $juegosBloqueados);
+            }
+
+            foreach ($ids as $idJuego) {
+                $juego = $juegosBloqueados->get($idJuego);
+
                 if ($juego->modalidad === 'grupo') {
                     $equipo = Equipo::query()
                         ->where('user_id', $userId)
                         ->where('id_juego', $juego->id)
+                        ->lockForUpdate()
                         ->first();
 
                     if (! $equipo) {
                         throw ValidationException::withMessages([
                             'juegos' => "Necesitas crear un equipo para {$juego->nombre} antes de inscribirte.",
                         ]);
+                    }
+
+                    if ($juego->esJuegoDe40()) {
+                        $miembros = json_decode($equipo->miembros, true);
+
+                        if (! is_array($miembros) || ! array_is_list($miembros) || count($miembros) !== 2) {
+                            throw ValidationException::withMessages([
+                                'juegos' => 'El juego 40 requiere un equipo con exactamente 2 integrantes.',
+                            ]);
+                        }
                     }
 
                     $inscripcion = InscripcionGrupal::firstOrNew([
@@ -194,13 +326,19 @@ class InscripcionIndividualController extends Controller
                     ]);
                 }
 
-                if (! $inscripcion->exists) {
+                if (
+                    ! $inscripcion->exists
+                    || $inscripcion->estado === 'cancelado'
+                    || $inscripcion->estado_pago === 'cancelado'
+                ) {
+                    $this->assertHasAvailableCapacity($juego);
                     $inscripcion->estado = 'inscrito';
                     $inscripcion->comprobante_pago = $comprobante;
+                    $inscripcion->estado_pago = 'pendiente';
                 }
 
                 $inscripcion->nro_comprobante = $data['nro_comprobante'] ?? null;
-                $inscripcion->valor_comprobante = $juego->costo_inscripcion;
+                $inscripcion->valor_comprobante = $juego->costoInscripcionPorRegistro();
                 $inscripcion->save();
             }
         });
@@ -208,6 +346,93 @@ class InscripcionIndividualController extends Controller
         return response()->json([
             'message' => 'Inscripción creada exitosamente.',
         ], 201);
+    }
+
+    private function assertHasAvailableCapacity(Juego $juego, string $field = 'juegos'): void
+    {
+        if ($juego->max_participantes === null) {
+            return;
+        }
+
+        $inscripcionesActivas = $juego->modalidad === 'grupo'
+            ? InscripcionGrupal::query()
+                ->where('id_juego', $juego->id)
+                ->where('estado', '!=', 'cancelado')
+                ->where('estado_pago', '!=', 'cancelado')
+                ->count()
+            : InscripcionIndividual::query()
+                ->where('id_juego', $juego->id)
+                ->where('estado', '!=', 'cancelado')
+                ->where('estado_pago', '!=', 'cancelado')
+                ->count();
+
+        if ($inscripcionesActivas >= (int) $juego->max_participantes) {
+            $unidad = $juego->modalidad === 'grupo' ? 'equipos' : 'personas';
+
+            throw ValidationException::withMessages([
+                $field => "El cupo de {$unidad} para {$juego->nombre} ya está completo.",
+            ]);
+        }
+    }
+
+    private function reserveReceiptNumber(string $receiptNumber, int $userId, $games): void
+    {
+        $existingReceipt = DB::table('comprobantes_pago')
+            ->where('nro_comprobante', $receiptNumber)
+            ->first();
+
+        if ($existingReceipt !== null) {
+            $canReuseReceipt = (int) $existingReceipt->user_id === $userId
+                && $games->every(function (Juego $game) use ($receiptNumber, $userId): bool {
+                    if ($game->modalidad === 'grupo') {
+                        $team = Equipo::query()
+                            ->where('user_id', $userId)
+                            ->where('id_juego', $game->id)
+                            ->first();
+
+                        return $team !== null && InscripcionGrupal::query()
+                            ->where('id_equipo', $team->id)
+                            ->where('id_juego', $game->id)
+                            ->where('nro_comprobante', $receiptNumber)
+                            ->where('estado', '!=', 'cancelado')
+                            ->where('estado_pago', '!=', 'cancelado')
+                            ->exists();
+                    }
+
+                    return InscripcionIndividual::query()
+                        ->where('user_id', $userId)
+                        ->where('id_juego', $game->id)
+                        ->where('nro_comprobante', $receiptNumber)
+                        ->where('estado', '!=', 'cancelado')
+                        ->where('estado_pago', '!=', 'cancelado')
+                        ->exists();
+                });
+
+            if ($canReuseReceipt) {
+                return;
+            }
+
+            throw ValidationException::withMessages([
+                'nro_comprobante' => 'Este número de comprobante ya fue utilizado.',
+            ]);
+        }
+
+        try {
+            DB::table('comprobantes_pago')->insert([
+                'nro_comprobante' => $receiptNumber,
+                'user_id' => $userId,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        } catch (QueryException $exception) {
+            if (($exception->errorInfo[0] ?? null) === '23000') {
+                throw ValidationException::withMessages([
+                    'nro_comprobante' => 'Este número de comprobante ya fue utilizado.',
+                ]);
+            }
+
+            throw $exception;
+        }
     }
 
     public function get_inscripciones_by_game(Request $request)

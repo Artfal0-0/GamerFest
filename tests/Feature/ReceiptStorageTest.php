@@ -52,7 +52,7 @@ test('inscriptions use the authenticated user and the database price', function 
         ->postJson('/guardar_all_inscripciones', [
             'user_id' => $otherUser->id,
             'juegos' => json_encode([['id' => $game->id]], JSON_THROW_ON_ERROR),
-            'nro_comprobante' => 'PAY-123',
+            'nro_comprobante' => '12345678',
             'valor_comprobante' => '5.00',
             'comprobante_pago' => $receiptPath,
         ])

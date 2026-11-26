@@ -61,8 +61,21 @@ const submit = () => {
 
                     <div class="grid gap-2">
                         <Label for="phone">Teléfono</Label>
-                        <Input id="phone" class="mt-1 block w-full" v-model="form.phone" required autocomplete="phone" placeholder="Teléfono" />
-                        <InputError class="mt-2" :message="form.errors.name" />
+                        <Input
+                            id="phone"
+                            type="tel"
+                            inputmode="numeric"
+                            pattern="[0-9]{10}"
+                            maxlength="10"
+                            minlength="10"
+                            class="mt-1 block w-full"
+                            v-model="form.phone"
+                            @input="form.phone = form.phone.replace(/[^0-9]/g, '').slice(0, 10)"
+                            required
+                            autocomplete="tel"
+                            placeholder="Teléfono de 10 dígitos"
+                        />
+                        <InputError class="mt-2" :message="form.errors.phone" />
                     </div>
 
                     <div class="grid gap-2">

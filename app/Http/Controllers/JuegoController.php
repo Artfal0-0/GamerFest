@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Juego;
+use App\Support\RegistrationWindow;
+use Illuminate\Validation\ValidationException;
 
 class JuegoController extends Controller
 {
@@ -88,17 +90,25 @@ class JuegoController extends Controller
     public function cargarCarrito(Request $request)
     {
         $juegosInscritos = $request->input('juegosInscritos');
+        if (! is_array($juegosInscritos)) {
+            throw ValidationException::withMessages([
+                'juegosInscritos' => 'La lista de juegos seleccionados no es válida.',
+            ]);
+        }
 
         $idsJuegosInscritos = array_map(function ($juego) {
             return $juego['id'];
         }, $juegosInscritos);
 
         $juegos = Juego::findMany($idsJuegosInscritos);
-        $total = $juegos->sum('costo_inscripcion');
+        $total = $juegos->sum(
+            static fn (Juego $juego): float => $juego->costoInscripcionPorRegistro(),
+        );
 
         return response()->json([
             'juegos' => $juegos,
             'total' => $total,
+            'registrationOpen' => RegistrationWindow::isOpen(),
         ]);
     }
 }

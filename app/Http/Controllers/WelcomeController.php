@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AdModel;
 use App\Models\Juego;
 use App\Models\Sponsor;
+use App\Support\RegistrationWindow;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Auth;
@@ -26,12 +27,25 @@ class WelcomeController extends Controller
                 'reglamentos_pdf',
                 'active',
                 'modalidad',
+                'max_participantes',
             ])
             ->withExists([
                 'inscripcionesIndividuales as tiene_inscripcion_individual' => fn (Builder $query) => $query
-                    ->where('user_id', $userId),
+                    ->where('user_id', $userId)
+                    ->where('estado', '!=', 'cancelado')
+                    ->where('estado_pago', '!=', 'cancelado'),
                 'inscripcionesGrupales as tiene_inscripcion_grupal' => fn (Builder $query) => $query
+                    ->where('estado', '!=', 'cancelado')
+                    ->where('estado_pago', '!=', 'cancelado')
                     ->whereHas('equipo', fn (Builder $query) => $query->where('user_id', $userId)),
+            ])
+            ->withCount([
+                'inscripcionesIndividuales as inscritos_individuales' => fn (Builder $query) => $query
+                    ->where('estado', '!=', 'cancelado')
+                    ->where('estado_pago', '!=', 'cancelado'),
+                'inscripcionesGrupales as inscritos_grupales' => fn (Builder $query) => $query
+                    ->where('estado', '!=', 'cancelado')
+                    ->where('estado_pago', '!=', 'cancelado'),
             ])
             ->get();
 
@@ -41,6 +55,9 @@ class WelcomeController extends Controller
             'costo_inscripcion' => $juego->costo_inscripcion,
             'img_id' => $juego->img_id,
             'reglamentos_pdf' => $juego->reglamentos_pdf,
+            'max_participantes' => $juego->max_participantes,
+            'participantes_inscritos' => (int) $juego->{$esGrupal ? 'inscritos_grupales' : 'inscritos_individuales'},
+            'unidad_cupo' => $esGrupal ? 'equipos' : 'personas',
             'estaInscrito' => (bool) $juego->{$esGrupal
                 ? 'tiene_inscripcion_grupal'
                 : 'tiene_inscripcion_individual'},
@@ -72,6 +89,7 @@ class WelcomeController extends Controller
             'phpVersion' => PHP_VERSION,
             'juegosGrupo' => $juegosGrupo,
             'juegosIndividual' => $juegosIndividual,
+            'registrationOpen' => RegistrationWindow::isOpen(),
             'sponsors' => $sponsors,
             'ads' => $ads,
         ]);
