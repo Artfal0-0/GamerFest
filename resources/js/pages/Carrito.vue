@@ -730,12 +730,71 @@ onMounted(() => {
                             <span v-if="!form.loading">{{ state.total === 0 ? 'Realizar Inscripción' : 'Procesar Pago' }}</span>
                             <span v-else>Cargando...</span>
                         </Button>
-                        <div v-if="state.total !== 0" class="text-beige flex flex-col items-center">
-                            <span class="text-sm text-black dark:text-beige">Es necesario realizar el deposito a la cuenta: </span>
-                            <span class="text-xs text-black dark:text-beige">{{ billingData.bank }} - Cuenta de {{ billingData.type }}</span>
-                            <span class="text-xs text-black dark:text-beige">{{ billingData.account }} </span>
-                            <span class="text-xs text-black dark:text-beige">Titular: {{ billingData.name }}</span>
-                            <span class="text-xs text-black dark:text-beige">CI: {{ billingData.ci }}</span>
+                        <div
+                            v-if="state.total !== 0"
+                            class="mt-4 overflow-hidden rounded-xl border border-wine/40 bg-gradient-to-b from-stone-900/90 via-stone-900/80 to-stone-950/95 p-4 sm:p-5 shadow-xl backdrop-blur-sm transition-all duration-300 hover:border-wine/70 text-beige"
+                        >
+                            <!-- Encabezado / Banner superior -->
+                            <div class="flex items-center justify-between border-b border-wine/30 pb-3 mb-4">
+                                <div class="flex items-center space-x-2">
+                                    <div>
+                                        <span class="block text-xs uppercase tracking-widest text-wine font-semibold font-cinzel">Información de Pago</span>
+                                        <h4 class="text-sm sm:text-base font-bold text-white tracking-wide font-cinzel">Depósito o Transferencia</h4>
+                                    </div>
+                                </div>
+                                <span class="hidden sm:inline-flex rounded-full bg-wine/20 px-2.5 py-0.5 text-[10px] font-semibold text-wine border border-wine/30 uppercase tracking-wider">
+                                    GamerFest 2026
+                                </span>
+                            </div>
+
+                            <!-- Contenedor responsive QR + Datos Bancarios -->
+                            <div class="flex flex-col sm:flex-row items-center gap-5">
+                                <!-- Cuadro del QR con nombre GamerFest 2026 -->
+                                <div class="flex flex-col items-center flex-shrink-0">
+                                    <div class="group relative rounded-xl border-2 border-wine/50 bg-white p-2.5 shadow-lg transition-transform duration-300 hover:scale-105">
+                                        <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-wine px-2 py-0.5 rounded text-[10px] font-bold text-beige uppercase tracking-wider font-cinzel whitespace-nowrap shadow-md">
+                                            GamerFest 2026
+                                        </div>
+                                        <img
+                                            src="/images/QR.jpeg"
+                                            alt="Código QR de Pago - GamerFest 2026"
+                                            class="w-32 h-32 sm:w-36 sm:h-36 object-contain rounded-md"
+                                        />
+                                    </div>
+                                    <span class="mt-2 text-[11px] text-gray-400 text-center font-medium">
+                                        Escanea para ingresar a la comunidad
+                                    </span>
+                                </div>
+
+                                <!-- Detalles de la Cuenta -->
+                                <div class="flex-1 w-full space-y-2.5 text-xs sm:text-sm">
+                                    <div class="rounded-lg bg-black/40 border border-stone-800 p-2.5">
+                                        <span class="text-[10px] uppercase tracking-wider text-gray-400 block font-semibold">Banco y Tipo</span>
+                                        <span class="font-bold text-white text-sm sm:text-base">{{ billingData.bank }}</span>
+                                        <span class="ml-1 text-xs text-wine font-semibold">({{ billingData.type }})</span>
+                                    </div>
+
+                                    <div class="rounded-lg bg-black/40 border border-stone-800 p-2.5">
+                                        <span class="text-[10px] uppercase tracking-wider text-gray-400 block font-semibold">Número de Cuenta</span>
+                                        <span class="font-mono text-base sm:text-lg font-bold text-amber-400 tracking-wider select-all">{{ billingData.account }}</span>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                                        <div class="rounded-lg bg-black/40 border border-stone-800 p-2">
+                                            <span class="text-[10px] uppercase tracking-wider text-gray-400 block font-semibold">Titular</span>
+                                            <span class="font-medium text-stone-200">{{ billingData.name }}</span>
+                                        </div>
+                                        <div class="rounded-lg bg-black/40 border border-stone-800 p-2">
+                                            <span class="text-[10px] uppercase tracking-wider text-gray-400 block font-semibold">C.I. / RUC</span>
+                                            <span class="font-mono font-medium text-stone-200 select-all">{{ billingData.ci }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <p class="mt-4 pt-3 border-t border-stone-800 text-center text-[11px] text-gray-400">
+                                Por favor ingresa el número de comprobante y adjunta la imagen antes de procesar tu pago.
+                            </p>
                         </div>
                     </form>
                 </div>
