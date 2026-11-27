@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
+import logoDark from '@/../../public/images/Logo2026light.webp';
 import logoLight from '@/../../public/images/Logo2026black.webp';
-import logoDark from '@/../../public/images/Logo2026black.webp';
 import Sponsors from '@/components/welcome/Sponsors.vue';
 import Footer from '@/components/welcome/navigation/Footer.vue';
 import Navbar from '@/components/welcome/navigation/Navbar.vue';

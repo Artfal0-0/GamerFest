@@ -98,6 +98,7 @@ const showModal = ref(false);
 const miembros = ref<string[]>([]);
 const uploadedFileName = ref<string | null>(null);
 const isFileUploaded = ref(false);
+const showCommunityQr = ref(false);
 
 const numeroMaxJugadores = 5;
 const isFortyGame = (game: Pick<Juego, 'nombre' | 'img_id'>) =>
@@ -742,28 +743,33 @@ onMounted(() => {
                                         <h4 class="text-sm sm:text-base font-bold text-white tracking-wide font-cinzel">Depósito o Transferencia</h4>
                                     </div>
                                 </div>
-                                <span class="hidden sm:inline-flex rounded-full bg-wine/20 px-2.5 py-0.5 text-[10px] font-semibold text-wine border border-wine/30 uppercase tracking-wider">
-                                    GamerFest 2026
-                                </span>
                             </div>
 
                             <!-- Contenedor responsive QR + Datos Bancarios -->
                             <div class="flex flex-col sm:flex-row items-center gap-5">
                                 <!-- Cuadro del QR con nombre GamerFest 2026 -->
                                 <div class="flex flex-col items-center flex-shrink-0">
+                                    <input
+                                        id="qr-type-toggle"
+                                        v-model="showCommunityQr"
+                                        type="checkbox"
+                                        class="qr-toggle-checkbox"
+                                        aria-label="Mostrar QR de la comunidad"
+                                    />
+                                    <label for="qr-type-toggle" class="qr-toggle-container mb-3">
+                                        <span>Pago</span>
+                                        <span>Comunidad</span>
+                                    </label>
                                     <div class="group relative rounded-xl border-2 border-wine/50 bg-white p-2.5 shadow-lg transition-transform duration-300 hover:scale-105">
                                         <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-wine px-2 py-0.5 rounded text-[10px] font-bold text-beige uppercase tracking-wider font-cinzel whitespace-nowrap shadow-md">
                                             GamerFest 2026
                                         </div>
                                         <img
-                                            src="/images/QR.jpeg"
-                                            alt="Código QR de Pago - GamerFest 2026"
+                                            :src="showCommunityQr ? '/images/QRComunidad.jpeg' : '/images/QR.jpeg'"
+                                            :alt="showCommunityQr ? 'Código QR de la comunidad GamerFest' : 'Código QR de Pago - GamerFest 2026'"
                                             class="w-32 h-32 sm:w-36 sm:h-36 object-contain rounded-md"
                                         />
                                     </div>
-                                    <span class="mt-2 text-[11px] text-gray-400 text-center font-medium">
-                                        Escanea para ingresar a la comunidad
-                                    </span>
                                 </div>
 
                                 <!-- Detalles de la Cuenta -->
@@ -1287,6 +1293,75 @@ li:hover .ac-game-title::after {
 li {
     animation: fadeIn 0.5s ease forwards;
     animation-delay: calc(var(--index, 0) * 0.1s);
+}
+
+.qr-toggle-checkbox {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.qr-toggle-container {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: max-content;
+    padding: 3px;
+    border: 3px solid #343434;
+    border-radius: 20px;
+    background: #343434;
+    color: #343434;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.qr-toggle-container::before {
+    position: absolute;
+    z-index: 0;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc(50% - 3px);
+    border-radius: 16px;
+    background: white;
+    content: '';
+    transition: transform 0.25s ease;
+}
+
+.qr-toggle-container span {
+    position: relative;
+    z-index: 1;
+    min-width: 5.5rem;
+    padding: 0.4rem 0.75rem;
+    color: white;
+    text-align: center;
+}
+
+.qr-toggle-container span:first-child {
+    color: #343434;
+}
+
+.qr-toggle-checkbox:checked + .qr-toggle-container::before {
+    transform: translateX(100%);
+}
+
+.qr-toggle-checkbox:checked + .qr-toggle-container span:first-child {
+    color: white;
+}
+
+.qr-toggle-checkbox:checked + .qr-toggle-container span:last-child {
+    color: #343434;
+}
+
+.qr-toggle-checkbox:focus-visible + .qr-toggle-container {
+    outline: 2px solid var(--color-beige);
+    outline-offset: 3px;
 }
 
 .ac-primary-button:focus,

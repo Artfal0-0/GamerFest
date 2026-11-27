@@ -189,7 +189,7 @@ const navigationItems: NavigationItems[] = [
                                 </a>
                                 <a
                                     href="/register"
-                                    class="dark:text-beige border border-beige hover:bg-wine hover:border-wine hover:text-beige px-4 py-2 text-sm font-cinzel rounded transition-colors duration-200"
+                                    class="dark:text-beige text-black border border-black dark:border-beige hover:bg-wine hover:border-wine hover:text-beige px-4 py-2 text-sm font-cinzel rounded transition-colors duration-200"
                                 >
                                     Registrarse
                                 </a>
@@ -207,7 +207,7 @@ const navigationItems: NavigationItems[] = [
                             </a>
                         </div>
                         <!-- Botón de menú móvil -->
-                        <button @click="isMenuOpen = !isMenuOpen" class="lg:hidden text-beige hover:text-wine focus:outline-none">
+                        <button @click="isMenuOpen = !isMenuOpen" class="lg:hidden text-black dark:text-beige hover:text-wine focus:outline-none">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path
                                     v-if="!isMenuOpen"
@@ -224,14 +224,17 @@ const navigationItems: NavigationItems[] = [
             </div>
 
             <!-- Menú móvil -->
-            <div v-if="isMenuOpen" class="w-full absolute bg-black/80 lg:hidden py-4 border-t border-beige/10 transition-all duration-300">
+            <div
+                v-if="isMenuOpen"
+                class="w-full absolute bg-beige/95 dark:bg-black/80 lg:hidden py-4 border-t border-black/10 dark:border-beige/10 transition-all duration-300"
+            >
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div class="flex flex-col space-y-2">
                         <template v-for="item in navigationItems" :key="item.name">
                             <a
                                 v-if="!item.subItems"
                                 :href="item.href"
-                                class="dark:text-beige hover:text-wine px-4 py-2 text-sm font-cinzel font-medium transition-colors duration-200 border-b-2 border-transparent hover:border-wine"
+                                class="text-black dark:text-beige hover:text-wine px-4 py-2 text-sm font-cinzel font-medium transition-colors duration-200 border-b-2 border-transparent hover:border-wine"
                             >
                                 {{ item.name }}
                             </a>
@@ -239,7 +242,7 @@ const navigationItems: NavigationItems[] = [
                             <div v-else>
                                 <button
                                     @click="toggleMobileDropdown(item.name)"
-                                    class="flex justify-between items-center w-full text-beige hover:text-wine px-3 py-2 text-sm font-cinzel font-medium transition-colors duration-200"
+                                    class="flex justify-between items-center w-full text-black dark:text-beige hover:text-wine px-3 py-2 text-sm font-cinzel font-medium transition-colors duration-200"
                                 >
                                     {{ item.name }}
                                     <ChevronDown
@@ -247,12 +250,12 @@ const navigationItems: NavigationItems[] = [
                                         :class="{ 'transform rotate-180': openMobileDropdown === item.name }"
                                     ></ChevronDown>
                                 </button>
-                                <div v-if="openMobileDropdown === item.name" class="pl-4 py-2 space-y-2 bg-[#0a0a0a]/50">
+                                <div v-if="openMobileDropdown === item.name" class="pl-4 py-2 space-y-2 bg-black/5 dark:bg-[#0a0a0a]/50">
                                     <template v-for="subItem in item.subItems" :key="subItem.name">
                                         <a
                                             :href="subItem.href"
                                             @click="isMenuOpen = false"
-                                            class="block px-3 py-1 text-sm font-cinzel text-beige hover:text-wine"
+                                            class="block px-3 py-1 text-sm font-cinzel text-black dark:text-beige hover:text-wine"
                                         >
                                             {{ subItem.name }}
                                         </a>
@@ -263,12 +266,12 @@ const navigationItems: NavigationItems[] = [
                         <AdsContent v-if="ads.length > 0" :ads="ads" :open="adsDrawerOpen" @update:open="setAdsDrawerOpen" />
 
                         <!-- Accesos de cuenta y carrito móvil -->
-                        <div class="mt-2 flex flex-col gap-2 border-t border-beige/10 pt-4">
+                        <div class="mt-2 flex flex-col gap-2 border-t border-black/10 dark:border-beige/10 pt-4">
                             <template v-if="$page.props.auth.user">
                                 <a
                                     href="/mis_inscripciones"
                                     @click="isMenuOpen = false"
-                                    class="text-beige hover:text-wine px-3 py-2 text-sm font-cinzel transition-colors duration-200"
+                                    class="text-black dark:text-beige hover:text-wine px-3 py-2 text-sm font-cinzel transition-colors duration-200"
                                 >
                                     Mis inscripciones
                                 </a>
@@ -277,14 +280,14 @@ const navigationItems: NavigationItems[] = [
                                 <a
                                     href="/login"
                                     @click="isMenuOpen = false"
-                                    class="text-beige hover:text-wine px-3 py-2 text-sm font-cinzel transition-colors duration-200"
+                                    class="text-black dark:text-beige hover:text-wine px-3 py-2 text-sm font-cinzel transition-colors duration-200"
                                 >
                                     Iniciar sesión
                                 </a>
                                 <a
                                     href="/register"
                                     @click="isMenuOpen = false"
-                                    class="text-beige border border-beige hover:bg-wine hover:border-wine hover:text-beige px-4 py-2 text-sm font-cinzel rounded transition-colors duration-200"
+                                    class="text-black dark:text-beige border border-black dark:border-beige hover:bg-wine hover:border-wine hover:text-beige px-4 py-2 text-sm font-cinzel rounded transition-colors duration-200"
                                 >
                                     Registrarse
                                 </a>
@@ -292,7 +295,7 @@ const navigationItems: NavigationItems[] = [
                             <a
                                 href="/carrito"
                                 @click="isMenuOpen = false"
-                                class="inline-flex items-center gap-2 text-beige hover:text-wine px-3 py-2 text-sm font-cinzel transition-colors duration-200"
+                                class="inline-flex items-center gap-2 text-black dark:text-beige hover:text-wine px-3 py-2 text-sm font-cinzel transition-colors duration-200"
                             >
                                 <ShoppingCart class="h-5 w-5" />
                                 Carrito ({{ numJuegosSeleccionados }})
@@ -300,14 +303,14 @@ const navigationItems: NavigationItems[] = [
                         </div>
 
                         <!-- Redes sociales móvil -->
-                        <div class="pt-4 mt-2 border-t border-beige/10">
-                            <p class="text-beige/70 text-xs mb-2 font-cinzel">SÍGUENOS:</p>
+                        <div class="pt-4 mt-2 border-t border-black/10 dark:border-beige/10">
+                            <p class="text-black/70 dark:text-beige/70 text-xs mb-2 font-cinzel">SÍGUENOS:</p>
                             <div class="flex space-x-4">
                                 <a
                                     href="https://www.facebook.com/gamerfest.ec"
                                     target="_blank"
                                     @click="isMenuOpen = false"
-                                    class="text-beige hover:text-wine transition-colors duration-200"
+                                    class="text-black dark:text-beige hover:text-wine transition-colors duration-200"
                                 >
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
                                         <path
@@ -319,7 +322,7 @@ const navigationItems: NavigationItems[] = [
                                     href="https://www.instagram.com/gamerfest.ec"
                                     target="_blank"
                                     @click="isMenuOpen = false"
-                                    class="text-beige hover:text-wine transition-colors duration-200"
+                                    class="text-black dark:text-beige hover:text-wine transition-colors duration-200"
                                 >
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
                                         <path

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ExternalLink } from 'lucide-vue-next';
+import logoDark from '@/../../public/images/Logo2026light.webp';
 import logoLight from '@/../../public/images/Logo2026black.webp';
-import logoDark from '@/../../public/images/Logo2026black.webp';
 </script>
 
 <template>
