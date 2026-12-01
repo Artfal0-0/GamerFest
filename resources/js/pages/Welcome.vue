@@ -74,7 +74,7 @@ onMounted(updateSelectedCount);
         id="nav"
         class="flex min-h-screen flex-col items-center justify-center bg-beige bg-[url('/public/images/texture.webp')] dark:bg-none pb-6 text-[#1b1b18] lg:pb-8 dark:bg-black"
     >
-        <Navbar :ads="ads" :numJuegosSeleccionados="selectedGamesCount" />
+        <Navbar :ads="ads" :numJuegosSeleccionados="selectedGamesCount" :floating-cart="true" />
         <div class="my-8 flex flex-col items-center justify-center opacity-100 transition-opacity duration-750 starting:opacity-0">
             <picture class="select-none pointer-events-none">
                 <source :srcset="logoLight" media="(prefers-color-scheme: dark)" />

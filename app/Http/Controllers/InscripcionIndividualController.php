@@ -35,7 +35,7 @@ class InscripcionIndividualController extends Controller
             'id_juego' => 'required|integer|exists:juegos,id',
             'estado' => 'required|in:inscrito',
             'comprobante_pago' => 'required|string',
-            'nro_comprobante' => ['required', 'digits:8'],
+            'nro_comprobante' => ['required', 'string', 'max:255', 'regex:/\A[0-9]+\z/'],
         ]);
 
         $inscripcion = DB::transaction(function () use ($data): InscripcionIndividual {
@@ -101,7 +101,7 @@ class InscripcionIndividualController extends Controller
             'id_juego' => 'required|integer|exists:juegos,id',
             'estado' => 'required|in:inscrito,asistido,cancelado',
             'comprobante_pago' => 'required|string',
-            'nro_comprobante' => ['required', 'digits:8'],
+            'nro_comprobante' => ['required', 'string', 'max:255', 'regex:/\A[0-9]+\z/'],
         ]);
 
         $inscripcion = DB::transaction(function () use ($data, $inscripcionIndividual): InscripcionIndividual {
@@ -190,7 +190,7 @@ class InscripcionIndividualController extends Controller
         $data = $request->validate([
             'juegos' => 'required|string|max:10000',
             'comprobante_pago' => 'nullable|string|max:512',
-            'nro_comprobante' => 'nullable|digits:8',
+            'nro_comprobante' => ['nullable', 'string', 'max:255', 'regex:/\A[0-9]+\z/'],
             'valor_comprobante' => 'required|numeric|min:0',
         ]);
 
@@ -260,7 +260,7 @@ class InscripcionIndividualController extends Controller
 
         if ($total > 0 && empty($data['nro_comprobante'])) {
             throw ValidationException::withMessages([
-                'nro_comprobante' => 'Ingresa un número de comprobante de exactamente 8 dígitos.',
+                'nro_comprobante' => 'Ingresa un número de comprobante.',
             ]);
         }
 

@@ -686,13 +686,11 @@ onMounted(() => {
                             class="ac-cart-input"
                             type="text"
                             inputmode="numeric"
-                            pattern="[0-9]{8}"
-                            minlength="8"
-                            maxlength="8"
+                            pattern="[0-9]*"
                             name="nro_comprobante"
                             id="nro_comprobante"
                             v-model="form.nro_comprobante"
-                            @input="form.nro_comprobante = form.nro_comprobante.replace(/[^0-9]/g, '').slice(0, 8)"
+                            @input="form.nro_comprobante = form.nro_comprobante.replace(/[^0-9]/g, '')"
                             :required="state.total > 0"
                         />
                         <span class="text-black dark:text-beige">

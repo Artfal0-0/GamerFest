@@ -70,7 +70,7 @@
                 </a>
             </div>
         </div>
-        <Toaster />
+        <Toaster class="games-toaster" />
     </div>
 </template>
 
@@ -163,3 +163,23 @@ const handleSelectionChange = (selected: boolean, gameId: number) => {
     emit('updateSelectedCount', numJuegosSeleccionados.value);
 };
 </script>
+
+<style>
+.games-toaster[data-sonner-toaster][data-x-position='right'] {
+    right: 5rem;
+}
+
+@media (max-width: 600px) {
+    .games-toaster[data-sonner-toaster][data-x-position='right'] {
+        right: 5rem;
+        left: 1rem;
+        width: auto;
+    }
+
+    .games-toaster[data-sonner-toaster][data-x-position='right'] [data-sonner-toast] {
+        right: auto;
+        left: 0;
+        width: 100%;
+    }
+}
+</style>

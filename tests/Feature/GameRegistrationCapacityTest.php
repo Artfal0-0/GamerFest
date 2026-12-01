@@ -221,7 +221,25 @@ test('registration closes at 8 PM Ecuador time on December 8, 2026', function ()
     Carbon::setTestNow();
 });
 
-test('receipt numbers must contain exactly eight digits', function () {
+test('receipt numbers accept variable-length numbers', function () {
+    $game = createCapacityTestGame('individual', null);
+    $game->update(['costo_inscripcion' => 5]);
+    $user = createCapacityTestUser();
+    $receiptNumber = '123456789012345';
+
+    $this->actingAs($user)
+        ->postJson('/guardar_all_inscripciones', [
+            'juegos' => json_encode([['id' => $game->id]], JSON_THROW_ON_ERROR),
+            'valor_comprobante' => 5,
+            'nro_comprobante' => $receiptNumber,
+            'comprobante_pago' => "users/{$user->id}/123e4567-e89b-12d3-a456-426614174000.jpg",
+        ])
+        ->assertCreated();
+
+    expect(InscripcionIndividual::query()->where('nro_comprobante', $receiptNumber)->exists())->toBeTrue();
+});
+
+test('receipt numbers must contain only digits', function () {
     $game = createCapacityTestGame('individual', null);
     $user = createCapacityTestUser();
 

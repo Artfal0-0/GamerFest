@@ -16,9 +16,11 @@ withDefaults(
         numJuegosSeleccionados: number;
         ads: Ads[];
         adsDrawerOpen?: boolean;
+        floatingCart?: boolean;
     }>(),
     {
         adsDrawerOpen: false,
+        floatingCart: false,
     },
 );
 
@@ -195,6 +197,7 @@ const navigationItems: NavigationItems[] = [
                                 </a>
                             </template>
                             <a
+                                v-if="!floatingCart"
                                 href="/carrito"
                                 aria-label="Abrir carrito de inscripciones"
                                 class="relative inline-flex items-center gap-2 dark:text-beige hover:text-wine px-3 py-2 text-sm font-cinzel transition-colors duration-200"
@@ -293,6 +296,7 @@ const navigationItems: NavigationItems[] = [
                                 </a>
                             </template>
                             <a
+                                v-if="!floatingCart"
                                 href="/carrito"
                                 @click="isMenuOpen = false"
                                 class="inline-flex items-center gap-2 text-black dark:text-beige hover:text-wine px-3 py-2 text-sm font-cinzel transition-colors duration-200"
@@ -336,6 +340,18 @@ const navigationItems: NavigationItems[] = [
                 </div>
             </div>
         </header>
+        <a
+            v-if="floatingCart"
+            href="/carrito"
+            class="fixed bottom-6 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#db005b] text-white shadow-xl transition hover:scale-105 hover:bg-[#bd004e] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#db005b]"
+            :aria-label="`Abrir carrito de inscripciones (${numJuegosSeleccionados} juegos)`"
+            title="Abrir carrito de inscripciones"
+        >
+            <ShoppingCart class="h-6 w-6" />
+            <span v-if="numJuegosSeleccionados > 0" class="floating-cart-item-number" aria-live="polite">
+                {{ numJuegosSeleccionados }}
+            </span>
+        </a>
     </div>
 </template>
 <style>
@@ -350,5 +366,23 @@ const navigationItems: NavigationItems[] = [
     background-color: #db005b;
     transform: translate(18px, -35px);
     min-width: 10px;
+}
+
+.floating-cart-item-number {
+    position: absolute;
+    top: -0.2rem;
+    right: -0.2rem;
+    display: grid;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    place-items: center;
+    padding: 0 0.25rem;
+    border: 2px solid #db005b;
+    border-radius: 9999px;
+    background-color: white;
+    color: #db005b;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 0.7rem;
+    font-weight: bold;
 }
 </style>
