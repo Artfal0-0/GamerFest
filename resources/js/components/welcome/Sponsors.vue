@@ -178,16 +178,16 @@ onBeforeUnmount(() => {
                         <article
                             v-for="sponsor in items"
                             :key="`${copy}-${sponsor.id}`"
-                            class="flex min-h-56 w-64 shrink-0 flex-col items-center justify-center rounded-xl border border-wine/20 bg-white/70 p-6 text-center shadow-sm dark:border-beige/20 dark:bg-white/5"
+                            class="flex min-h-64 w-72 shrink-0 flex-col items-center justify-center rounded-xl border border-wine/20 bg-white/70 p-6 text-center shadow-sm md:w-80 dark:border-beige/20 dark:bg-white/5"
                         >
-                            <div class="mb-4 flex h-28 w-full items-center justify-center overflow-hidden rounded-lg bg-black/5 p-3 dark:bg-black/30">
+                            <div class="mb-4 flex w-full items-center justify-center overflow-hidden rounded-xl bg-black/5 p-3 dark:bg-black/30" style="height: 208px;">
                                 <img
                                     v-if="sponsor.url_imagen"
                                     :src="sponsor.url_imagen"
                                     :alt="`Logo de ${sponsor.nombre}`"
                                     :draggable="false"
                                     loading="lazy"
-                                    class="max-h-full max-w-full object-contain"
+                                    class="max-h-full max-w-full rounded-lg object-contain"
                                 />
                                 <span
                                     v-else-if="activeSponsors.length"
