@@ -35,6 +35,24 @@ const items = computed(() =>
           })),
 );
 const copies = [0, 1, 2, 3];
+const stars = [
+    { x: 7, y: 13, delay: 0, duration: 5.2 },
+    { x: 18, y: 35, delay: 1.4, duration: 6.1 },
+    { x: 29, y: 18, delay: 0.8, duration: 5.7 },
+    { x: 41, y: 45, delay: 2.2, duration: 6.4 },
+    { x: 54, y: 12, delay: 1.1, duration: 5.5 },
+    { x: 67, y: 31, delay: 2.8, duration: 6.2 },
+    { x: 81, y: 17, delay: 0.5, duration: 5.9 },
+    { x: 93, y: 39, delay: 1.8, duration: 6.6 },
+    { x: 12, y: 62, delay: 2.5, duration: 5.8 },
+    { x: 25, y: 82, delay: 0.3, duration: 6.3 },
+    { x: 36, y: 69, delay: 1.6, duration: 5.4 },
+    { x: 48, y: 91, delay: 2.1, duration: 6.5 },
+    { x: 61, y: 58, delay: 0.9, duration: 6.1 },
+    { x: 73, y: 78, delay: 2.7, duration: 5.6 },
+    { x: 86, y: 63, delay: 1.2, duration: 6.4 },
+    { x: 96, y: 88, delay: 0.6, duration: 5.3 },
+];
 let animationFrame: number | undefined;
 let resizeObserver: ResizeObserver | undefined;
 let cycleWidth = 0;
@@ -97,6 +115,7 @@ function startDrag(event: PointerEvent) {
     dragStartX = event.clientX;
     dragStartOffset = offset;
     dragged = false;
+    if (event.target instanceof Element) event.target.setPointerCapture(event.pointerId);
 }
 
 function moveDrag(event: PointerEvent) {
@@ -105,7 +124,6 @@ function moveDrag(event: PointerEvent) {
     const delta = event.clientX - dragStartX;
     if (!dragged && Math.abs(delta) > 4) {
         dragged = true;
-        carousel.value?.setPointerCapture(event.pointerId);
     }
     if (!dragged) return;
 
@@ -162,6 +180,7 @@ onBeforeUnmount(() => {
                 ref="carousel"
                 aria-label="Carrusel infinito de patrocinadores"
                 class="cursor-grab overflow-hidden touch-pan-y active:cursor-grabbing"
+                style="touch-action: pan-y"
                 @mouseenter="hovered = true"
                 @mouseleave="hovered = false"
                 @focusin="focused = true"
@@ -178,9 +197,24 @@ onBeforeUnmount(() => {
                         <article
                             v-for="sponsor in items"
                             :key="`${copy}-${sponsor.id}`"
-                            class="flex min-h-64 w-72 shrink-0 flex-col items-center justify-center rounded-xl border border-wine/20 bg-white/70 p-6 text-center shadow-sm md:w-80 dark:border-beige/20 dark:bg-white/5"
+                            class="relative isolate flex min-h-64 w-72 shrink-0 flex-col items-center justify-center overflow-hidden rounded-xl border border-wine/20 bg-white/70 p-6 text-center shadow-sm md:w-80 dark:border-beige/20 dark:bg-white/5"
                         >
-                            <div class="mb-4 flex w-full items-center justify-center overflow-hidden rounded-xl bg-black/5 p-3 dark:bg-black/30" style="height: 208px;">
+                            <span
+                                v-for="(star, index) in stars"
+                                :key="index"
+                                aria-hidden="true"
+                                class="sponsor-star dark:text-beige"
+                                :style="{
+                                    left: `${star.x}%`,
+                                    top: `${star.y}%`,
+                                    animationDelay: `${star.delay}s`,
+                                    animationDuration: `${star.duration}s`,
+                                }"
+                            />
+                            <div
+                                class="relative z-10 mb-4 flex w-full items-center justify-center overflow-hidden rounded-xl bg-black/5 p-3 dark:bg-black/30"
+                                style="height: 208px"
+                            >
                                 <img
                                     v-if="sponsor.url_imagen"
                                     :src="sponsor.url_imagen"
@@ -198,17 +232,17 @@ onBeforeUnmount(() => {
                                 </span>
                                 <Handshake v-else class="h-10 w-10 text-wine/70 dark:text-beige/70" />
                             </div>
-                            <h3 class="font-cinzel font-semibold text-black dark:text-beige">
+                            <h3 class="relative z-10 font-cinzel font-semibold text-black dark:text-beige">
                                 {{ activeSponsors.length ? sponsor.nombre : 'Espacio para patrocinador' }}
                             </h3>
-                            <p v-if="!activeSponsors.length" class="mt-2 text-xs text-black/50 dark:text-beige/50">Próximamente</p>
+                            <p v-if="!activeSponsors.length" class="relative z-10 mt-2 text-xs text-black/50 dark:text-beige/50">Próximamente</p>
                             <a
                                 v-else-if="sponsor.url_pagina"
                                 :href="sponsor.url_pagina"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 :draggable="false"
-                                class="mt-3 inline-flex items-center gap-1 text-sm text-wine underline-offset-4 hover:underline dark:text-beige"
+                                class="relative z-10 mt-3 inline-flex items-center gap-1 text-sm text-wine underline-offset-4 hover:underline dark:text-beige"
                             >
                                 Visitar sitio
                                 <ExternalLink class="h-3.5 w-3.5" />
@@ -220,3 +254,57 @@ onBeforeUnmount(() => {
         </div>
     </section>
 </template>
+
+<style scoped>
+.sponsor-star {
+    position: absolute;
+    z-index: 1;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: currentColor;
+    color: rgba(255, 255, 255, 0.65);
+    box-shadow: 0 0 5px 1px currentColor;
+    opacity: 0.25;
+    pointer-events: none;
+    animation: sponsor-star-drift 6s ease-in-out infinite alternate;
+}
+
+.sponsor-star::before,
+.sponsor-star::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    content: '';
+    background: currentColor;
+    transform: translate(-50%, -50%);
+}
+
+.sponsor-star::before {
+    width: 7px;
+    height: 1px;
+}
+
+.sponsor-star::after {
+    width: 1px;
+    height: 7px;
+}
+
+@keyframes sponsor-star-drift {
+    from {
+        opacity: 0.2;
+        transform: translate3d(-2px, 3px, 0) scale(0.7);
+    }
+
+    to {
+        opacity: 0.8;
+        transform: translate3d(4px, -5px, 0) scale(1.1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sponsor-star {
+        animation: none;
+    }
+}
+</style>
